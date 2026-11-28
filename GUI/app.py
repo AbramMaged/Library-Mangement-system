@@ -21,10 +21,11 @@ class Database:
         if not c.has_section('sqlserver'): raise RuntimeError('config.ini is missing. Copy config.example.ini to config.ini and fill in your SQL Server details.')
         x = c['sqlserver']; driver=x.get('driver','ODBC Driver 18 for SQL Server')
         server=x.get('server','localhost'); database=x.get('database','LibraryManagementDB')
+        encrypt=x.get('encrypt','yes'); trust_cert=x.get('trust_server_certificate','no')
         if x.getboolean('trusted_connection', fallback=False):
-            s=f'DRIVER={{{driver}}};SERVER={server};DATABASE={database};Trusted_Connection=yes;TrustServerCertificate=yes;'
+            s=f'DRIVER={{{driver}}};SERVER={server};DATABASE={database};Trusted_Connection=yes;Encrypt={encrypt};TrustServerCertificate={trust_cert};'
         else:
-            s=f"DRIVER={{{driver}}};SERVER={server};DATABASE={database};UID={x.get('username','')};PWD={x.get('password','')};TrustServerCertificate=yes;"
+            s=f"DRIVER={{{driver}}};SERVER={server};DATABASE={database};UID={x.get('username','')};PWD={x.get('password','')};Encrypt={encrypt};TrustServerCertificate={trust_cert};"
         self.conn=pyodbc.connect(s, timeout=8)
         return self.conn
     def ensure(self):
