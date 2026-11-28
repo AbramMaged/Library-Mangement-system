@@ -153,13 +153,13 @@ class App(tk.Tk):
             except Exception as e: self.db_error(e)
         refresh()
     def borrow_dialog(self):
-        win=tk.Toplevel(self); win.title('Borrow a book'); win.configure(bg='white'); fields=['Book ID','Member ID','Librarian ID','Due date (YYYY-MM-DD)']; entries=[]
+        win=tk.Toplevel(self); win.title('Borrow a book'); win.configure(bg='white'); fields=['Book ID','Member ID','Librarian ID']; entries=[]
         for i,f in enumerate(fields): tk.Label(win,text=f,bg='white').grid(row=i,column=0,padx=12,pady=9,sticky='w'); e=tk.Entry(win,width=28); e.grid(row=i,column=1,padx=12,pady=9); entries.append(e)
-        entries[3].insert(0,(date.today()+timedelta(days=14)).isoformat())
+        tk.Label(win,text='Due date is set automatically to 14 days.',bg='white',fg='#64748b').grid(row=3,column=0,columnspan=2,padx=12,pady=4)
         def go():
             try:
-                bid,mid,lid=map(int,[entries[0].get(),entries[1].get(),entries[2].get()]); due=entries[3].get().strip()
-                self.db.execute('EXEC dbo.usp_BorrowBook @BookID=?, @MemberID=?, @LibrarianID=?, @DueDate=?',(bid,mid,lid,due)); win.destroy(); messagebox.showinfo('Success','Book borrowed successfully.'); self.loans()
+                bid,mid,lid=map(int,[entries[0].get(),entries[1].get(),entries[2].get()])
+                self.db.execute('EXEC dbo.BorrowBook @BookID=?, @MemberID=?, @LibrarianID=?',(bid,mid,lid)); win.destroy(); messagebox.showinfo('Success','Book borrowed successfully.'); self.loans()
             except Exception as e: self.db_error(e)
         ttk.Button(win,text='Confirm borrow',command=go).grid(row=4,column=1,padx=12,pady=12,sticky='e')
     def return_selected(self,holder):
@@ -168,7 +168,7 @@ class App(tk.Tk):
         vals=tree.item(sel[0])['values']; loan_id=vals[0]
         if vals[6]: return messagebox.showinfo('Already returned','This loan has already been returned.')
         if messagebox.askyesno('Confirm return',f'Return loan #{loan_id}?'):
-            try: self.db.execute('EXEC dbo.usp_ReturnBook @LoanID=?',(loan_id,)); self.loans()
+            try: self.db.execute('EXEC dbo.ReturnBook @LoanID=?',(loan_id,)); self.loans()
             except Exception as e: self.db_error(e)
     def reports(self):
         self.clear(); self.header('Reports','Integrated catalogue, loan status and overdue records')
