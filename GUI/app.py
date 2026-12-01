@@ -142,16 +142,52 @@ class App(tk.Tk):
         if messagebox.askyesno('Confirm delete',f'Delete {name[:-1] if name.endswith("s") else name} #{row[0]}?'):
             try: self.db.execute(f'DELETE FROM {table} WHERE {idcol}=?',(row[0],)); refresh()
             except Exception as e: self.db_error(e)
+   
     def loans(self):
-        self.clear(); self.header('Borrow / Return','Create borrowing transactions and process returns')
-        actions=tk.Frame(self.main,bg='#f3f5fa'); actions.pack(fill='x',padx=30,pady=5)
-        ttk.Button(actions,text='Borrow a book',command=self.borrow_dialog).pack(side='left',padx=4); ttk.Button(actions,text='Return selected loan',command=lambda:self.return_selected(holder)).pack(side='left',padx=4); ttk.Button(actions,text='Refresh',command=refresh).pack(side='left',padx=4)
-        content=tk.Frame(self.main,bg='#f3f5fa'); content.pack(fill='both',expand=True); holder={}
+        self.clear()
+        self.header('Borrow / Return', 'Create borrowing transactions and process returns')
+
+        actions = tk.Frame(self.main, bg='#f3f5fa')
+        actions.pack(fill='x', padx=30, pady=5)
+
+        content = tk.Frame(self.main, bg='#f3f5fa')
+        content.pack(fill='both', expand=True)
+
+        holder = {}
+
         def refresh():
-            for w in content.winfo_children(): w.destroy()
+            for w in content.winfo_children():
+                w.destroy()
+
             try:
-                cols,rows=self.db.query('SELECT LoanID,Title,MemberName,LibrarianName,BorrowDate,DueDate,ReturnDate,LoanStatus,DaysOverdue FROM dbo.vw_LoanDetails ORDER BY BorrowDate DESC,LoanID DESC'); holder['tree']=self.table_panel('Loan register',cols,rows,content)
-            except Exception as e: self.db_error(e)
+                cols, rows = self.db.query(
+                    'SELECT LoanID,Title,MemberName,LibrarianName,BorrowDate,DueDate,ReturnDate,LoanStatus,DaysOverdue '
+                    'FROM dbo.vw_LoanDetails ORDER BY BorrowDate DESC,LoanID DESC'
+                )
+                holder['tree'] = self.table_panel(
+                    'Loan register', cols, rows, content
+                )
+            except Exception as e:
+                self.db_error(e)
+
+        ttk.Button(
+            actions,
+            text='Borrow a book',
+            command=self.borrow_dialog
+        ).pack(side='left', padx=4)
+
+        ttk.Button(
+            actions,
+            text='Return selected loan',
+            command=lambda: self.return_selected(holder)
+        ).pack(side='left', padx=4)
+
+        ttk.Button(
+            actions,
+            text='Refresh',
+            command=refresh
+        ).pack(side='left', padx=4)
+        
         refresh()
     def borrow_dialog(self):
         win=tk.Toplevel(self); win.title('Borrow a book'); win.configure(bg='white'); fields=['Book ID','Member ID','Librarian ID']; entries=[]
